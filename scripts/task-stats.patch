@@ -1,0 +1,60 @@
+diff --git a/api/app.js b/api/app.js
+index 26827bc..ee8bd3f 100644
+--- a/api/app.js
++++ b/api/app.js
+@@ -23,6 +23,10 @@ export function createApp(store) {
+         return send(res, 200, { status: "ok" });
+       }
+ 
++      if (req.method === "GET" && path === "/api/tasks/stats") {
++        return send(res, 200, store.stats());
++      }
++
+       if (req.method === "GET" && path === "/api/tasks") {
+         return send(res, 200, store.list());
+       }
+diff --git a/api/store.js b/api/store.js
+index 2fbfdb9..fe10de5 100644
+--- a/api/store.js
++++ b/api/store.js
+@@ -51,5 +51,18 @@ export function createStore(file) {
+       for (const t of tasks) if (ids.includes(t.id)) t.reminded = true;
+       save(tasks);
+     },
++
++    // 件数の集計。dueSoon は、期限が 24 時間以内の未完了タスク
++    stats(now = new Date()) {
++      const tasks = load();
++      const soon = now.getTime() + 24 * 60 * 60 * 1000;
++      const open = tasks.filter((t) => !t.done);
++      return {
++        total: tasks.length,
++        done: tasks.length - open.length,
++        open: open.length,
++        dueSoon: open.filter((t) => t.due && new Date(t.due).getTime() <= soon).length,
++      };
++    },
+   };
+ }
+diff --git a/api/test/tasks.test.js b/api/test/tasks.test.js
+index ef5bcf3..05b39c1 100644
+--- a/api/test/tasks.test.js
++++ b/api/test/tasks.test.js
+@@ -71,3 +71,17 @@ test("store.due returns only overdue, open, not-yet-reminded tasks", async () =>
+     assert.deepEqual(store.due(), []);
+   });
+ });
++
++test("GET /api/tasks/stats counts total, done, open and due-soon tasks", async () => {
++  await withApp(async (base, store) => {
++    const soon = new Date(Date.now() + 60 * 60 * 1000).toISOString();
++    store.add("due in an hour", soon);
++    store.add("due next year", "2999-01-01T00:00:00Z");
++    const finished = store.add("finished", soon);
++    store.complete(finished.id);
++
++    const res = await fetch(`${base}/api/tasks/stats`);
++    assert.equal(res.status, 200);
++    assert.deepEqual(await res.json(), { total: 3, done: 1, open: 2, dueSoon: 1 });
++  });
++});
