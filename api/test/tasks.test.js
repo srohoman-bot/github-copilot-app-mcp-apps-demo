@@ -71,3 +71,17 @@ test("store.due returns only overdue, open, not-yet-reminded tasks", async () =>
     assert.deepEqual(store.due(), []);
   });
 });
+
+test("GET /api/tasks/stats counts total, done, open and due-soon tasks", async () => {
+  await withApp(async (base, store) => {
+    const soon = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    store.add("due in an hour", soon);
+    store.add("due next year", "2999-01-01T00:00:00Z");
+    const finished = store.add("finished", soon);
+    store.complete(finished.id);
+
+    const res = await fetch(`${base}/api/tasks/stats`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { total: 3, done: 1, open: 2, dueSoon: 1 });
+  });
+});

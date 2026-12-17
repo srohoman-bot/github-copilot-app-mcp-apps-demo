@@ -23,6 +23,10 @@ export function createApp(store) {
         return send(res, 200, { status: "ok" });
       }
 
+      if (req.method === "GET" && path === "/api/tasks/stats") {
+        return send(res, 200, store.stats());
+      }
+
       if (req.method === "GET" && path === "/api/tasks") {
         return send(res, 200, store.list());
       }
