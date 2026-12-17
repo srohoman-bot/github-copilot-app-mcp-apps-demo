@@ -51,5 +51,18 @@ export function createStore(file) {
       for (const t of tasks) if (ids.includes(t.id)) t.reminded = true;
       save(tasks);
     },
+
+    // 件数の集計。dueSoon は、期限が 24 時間以内の未完了タスク
+    stats(now = new Date()) {
+      const tasks = load();
+      const soon = now.getTime() + 24 * 60 * 60 * 1000;
+      const open = tasks.filter((t) => !t.done);
+      return {
+        total: tasks.length,
+        done: tasks.length - open.length,
+        open: open.length,
+        dueSoon: open.filter((t) => t.due && new Date(t.due).getTime() <= soon).length,
+      };
+    },
   };
 }
