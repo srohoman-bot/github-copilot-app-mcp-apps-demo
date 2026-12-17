@@ -26,6 +26,8 @@ Qiita 記事「GitHub Copilot app の MCP Apps」の検証用リポジトリで�
 
 仮想環境を作って、Copilot app に登録するコマンドを表示します（Python 3.11 以上が必要です）。
 
+**Copilot app が Windows で、このリポジトリを WSL に置いている場合**は、`/home/...` のパスを Windows のプロセスが起動できません（`os error 3`）。スクリプトが表示する【B】の `wsl.exe --exec …` の形で登録してください。
+
 ### PR 作成フォーム（試す②）
 
 ```bash

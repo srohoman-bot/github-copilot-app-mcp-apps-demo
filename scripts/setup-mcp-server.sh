@@ -16,9 +16,24 @@ python3 -m venv "$dir/.venv"
 
 echo "OK: $dir/.venv を用意しました。"
 echo
-echo "Copilot app に登録するコマンド（CLI を使う場合）:"
+echo "【A】Copilot app（または CLI）が、このマシンと同じ OS で動いている場合:"
 echo "  copilot mcp add commit-chart -- \"$dir/.venv/bin/python\" \"$dir/server.py\""
-echo
-echo "Customize > MCP > カスタムサーバー（STDIO）に入れる場合:"
-echo "  コマンド: $dir/.venv/bin/python"
-echo "  引数:     $dir/server.py"
+echo "  （Customize > MCP > カスタムサーバー（STDIO）なら、コマンド: $dir/.venv/bin/python / 引数: $dir/server.py）"
+
+if [ -n "${WSL_DISTRO_NAME:-}" ]; then
+  echo
+  echo "【B】Copilot app が Windows 側で動いていて、サーバーを WSL（$WSL_DISTRO_NAME）に置いている場合:"
+  echo "  Windows のプロセスは /home/... のパスを起動できません（os error 3）。wsl.exe 経由にします。"
+  echo "  コマンド: wsl.exe"
+  echo "  引数:     --exec $dir/.venv/bin/python $dir/server.py"
+  echo
+  echo "  Windows 側の設定ファイル（%USERPROFILE%\\.copilot\\mcp-config.json）に書く場合:"
+  cat <<JSON
+    "commit-chart": {
+      "type": "local",
+      "command": "wsl.exe",
+      "args": ["--exec", "$dir/.venv/bin/python", "$dir/server.py"],
+      "tools": ["*"]
+    }
+JSON
+fi
